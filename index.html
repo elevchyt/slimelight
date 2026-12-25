@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Slimelight: a slime mold grown on your GPU</title>
+    <meta name="description" content="A million slime mold cells, simulated live on your graphics card. Drag to feed them." />
+    <meta name="theme-color" content="#07080b" />
+    <meta name="color-scheme" content="dark" />
+    <meta property="og:title" content="Slimelight" />
+    <meta property="og:description" content="A million slime mold cells, simulated live on your graphics card." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://slimelight-gpu.vercel.app/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <canvas id="stage" aria-label="Live slime mold simulation. Drag to feed the cells." role="img"></canvas>
+
+    <header class="top">
+      <h1><button id="restart" title="Start again">slimelight</button></h1>
+      <nav>
+        <button id="open-about">How it works</button>
+        <a href="https://github.com/elevchyt/slimelight/tree/main/cuda" target="_blank" rel="noopener">CUDA code</a>
+        <a class="icon" href="https://github.com/elevchyt/slimelight" target="_blank" rel="noopener" aria-label="GitHub repository">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.34c-2.23.49-2.7-1.07-2.7-1.07-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.77-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 8 0Z" /></svg>
+        </a>
+      </nav>
+    </header>
+
+    <main class="dock" id="dock" hidden>
+      <p id="hint">Drag to feed the cells</p>
+      <section class="readout">
+        <div class="count">
+          <output id="count">0</output>
+          <div class="stepper">
+            <button id="fewer" aria-label="Halve the number of cells">−</button>
+            <button id="more" aria-label="Double the number of cells">+</button>
+          </div>
+        </div>
+        <p>slime mold cells living on your <strong id="chip">GPU</strong></p>
+        <p class="rate" id="rate">&nbsp;</p>
+      </section>
+
+      <section class="controls">
+        <div class="looks" id="looks" role="group" aria-label="Pattern"></div>
+        <div class="row">
+          <div class="switch" id="processor" role="group" aria-label="Run on">
+            <button data-on="gpu" aria-pressed="true">GPU</button>
+            <button data-on="cpu" aria-pressed="false">CPU</button>
+          </div>
+          <button class="icon" id="pause" aria-label="Pause">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path class="bars" d="M4 3h3v10H4zM9 3h3v10H9z" /><path class="play" d="M5 2.5v11l8.5-5.5z" /></svg>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <div id="fallback" hidden>
+      <h2 id="fallback-title"></h2>
+      <p id="fallback-text"></p>
+      <button id="reload" hidden>Reload</button>
+    </div>
+
+    <dialog id="about" aria-labelledby="about-title">
+      <div class="bar">
+        How it works
+        <button class="icon" id="close-about" aria-label="Close">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 3.5 9 9m0-9-9 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+        </button>
+      </div>
+      <div class="sheet">
+        <h2 id="about-title">Three rules, a million times over</h2>
+        <p>No cell knows the shape it is part of. Each one only does this, again and again:</p>
+        <ol>
+          <li>
+            <svg viewBox="0 0 64 48" aria-hidden="true"><path class="ray" d="M32 40 14 12M32 40V6M32 40 50 12" /><circle class="sense" cx="14" cy="12" r="4" /><circle class="sense" cx="32" cy="6" r="4" /><circle class="sense hot" cx="50" cy="12" r="5" /><circle class="cell" cx="32" cy="40" r="5" /></svg>
+            <div><h3>Smell</h3><p>Check the trail to the left, ahead and to the right.</p></div>
+          </li>
+          <li>
+            <svg viewBox="0 0 64 48" aria-hidden="true"><path class="ray" d="M32 40V20q0-8 14-10" /><path class="tip" d="m42 5 8 4-7 6" /><circle class="cell" cx="32" cy="40" r="5" /></svg>
+            <div><h3>Turn</h3><p>Head for the strongest smell.</p></div>
+          </li>
+          <li>
+            <svg viewBox="0 0 64 48" aria-hidden="true"><circle class="drop" cx="12" cy="42" r="3" opacity=".25" /><circle class="drop" cx="21" cy="34" r="4" opacity=".45" /><circle class="drop" cx="31" cy="25" r="5" opacity=".7" /><circle class="cell" cx="44" cy="14" r="5" /></svg>
+            <div><h3>Leave a trail</h3><p>It spreads and fades, so only busy paths survive.</p></div>
+          </li>
+        </ol>
+
+        <h2>Why it needs a GPU</h2>
+        <p>A CPU core works through the cells one after another. A graphics card runs the same small program on thousands of them at once.</p>
+        <dl class="bench">
+          <div><dt>One CPU core <span>Ryzen 5 7600</span></dt><dd style="--share: 1">203 ms</dd></div>
+          <div class="fast"><dt>CUDA <span>GeForce GTX 1650</span></dt><dd style="--share: 0.029">5.9 ms</dd></div>
+        </dl>
+        <p class="note">Time to move 1,048,576 cells one step, at 1920&nbsp;×&nbsp;1080.</p>
+        <button class="wide" id="try-cpu">See it run on your CPU</button>
+
+        <h2>The same rules in CUDA</h2>
+        <p>Browsers can't run CUDA, so this page runs on <span id="api">WebGPU</span>. The repository also has the simulation in CUDA C++, for NVIDIA cards.</p>
+        <pre><code>__global__ void move_cells(Cell *cells, …) {
+  int id = blockIdx.x * blockDim.x + threadIdx.x;
+  Cell c = cells[id];
+
+  float ahead = smell(c, 0);
+  float left  = smell(c, -sensor_angle);
+  float right = smell(c, +sensor_angle);
+  …
+  atomicAdd(&amp;visits[pixel(c)], 1u);
+}</code></pre>
+        <a class="wide" href="https://github.com/elevchyt/slimelight/tree/main/cuda" target="_blank" rel="noopener">Read the CUDA code</a>
+      </div>
+    </dialog>
+  </body>
+</html>
